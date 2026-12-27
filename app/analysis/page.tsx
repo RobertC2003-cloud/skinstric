@@ -6,24 +6,27 @@ import Header from "@/components/Header";
 import DiamondButton from "@/components/DiamondButton";
 import {
   CATEGORIES,
+  CATEGORY_LABEL,
   loadAnalysis,
+  rowLabel,
+  sidebarLabel,
   sortScores,
-  titleCase,
-  toPercent,
+  toWholePercent,
   type AnalysisData,
   type Category,
 } from "@/lib/analysis";
 
+const RADIUS = 48;
+const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
+
 const AnalysisPage = () => {
   const [ready, setReady] = useState(false);
   const [data, setData] = useState<AnalysisData | null>(null);
-  const [image, setImage] = useState<string | null>(null);
   const [active, setActive] = useState<Category>("race");
   const [picked, setPicked] = useState<Partial<Record<Category, string>>>({});
 
   useEffect(() => {
     setData(loadAnalysis());
-    setImage(sessionStorage.getItem("skinstric-image"));
     setReady(true);
   }, []);
 
@@ -32,7 +35,7 @@ const AnalysisPage = () => {
   if (!data) {
     return (
       <main className="flex min-h-screen flex-col">
-        <Header section="ANALYSIS" />
+        <Header />
         <div className="flex flex-1 flex-col items-center justify-center gap-6 px-6 text-center">
           <p className="text-2xl font-light">No analysis found.</p>
           <Link href="/result" className="border border-black px-6 py-3 text-sm">
@@ -49,81 +52,107 @@ const AnalysisPage = () => {
 
   const rows = sortScores(data[active]);
   const selected = current(active);
+  const score = data[active][selected];
+  const percent = toWholePercent(score);
 
   return (
     <main className="flex min-h-screen flex-col">
-      <Header section="ANALYSIS" />
+      <Header />
 
-      <div className="px-6 pt-8 md:px-12">
-        <p className="text-xs font-semibold uppercase">A.I. Analysis</p>
-        <h1 className="mt-2 text-4xl font-light tracking-tighter md:text-6xl">
+      <div className="px-6 pt-10 md:px-14">
+        <p className="text-sm font-semibold uppercase">A.I. Analysis</p>
+        <h1 className="text-5xl font-normal uppercase leading-none tracking-tighter sm:text-7xl md:text-[110px]">
           Demographics
         </h1>
-        <p className="mt-2 text-xs uppercase text-gray-500">
-          Predicted race &amp; age. Wrong? Click the right one.
-        </p>
+        <p className="mt-3 text-sm uppercase">Predicted race &amp; age</p>
       </div>
 
-      <div className="grid flex-1 gap-6 px-6 py-8 md:grid-cols-[260px_1fr] md:px-12">
-        {/* sidebar */}
-        <aside className="flex flex-col gap-3">
-          {CATEGORIES.map((category) => (
-            <button
-              key={category}
-              onClick={() => setActive(category)}
-              className={`border p-4 text-left transition ${
-                active === category
-                  ? "border-[#1a1b1c] bg-[#1a1b1c] text-white"
-                  : "border-gray-300 bg-gray-100 hover:bg-gray-200"
-              }`}
-            >
-              <span className="block text-sm font-semibold uppercase">
-                {titleCase(current(category))}
-              </span>
-              <span className="block text-xs uppercase opacity-70">{category}</span>
-            </button>
-          ))}
-
-          {image && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={image}
-              alt="Your photo"
-              className="mt-2 h-40 w-40 border border-gray-300 object-cover"
-            />
-          )}
+      <div className="grid gap-4 px-6 py-10 md:grid-cols-[200px_1fr_380px] md:px-14 lg:grid-cols-[250px_1fr_520px]">
+        {/* left: one box per category */}
+        <aside className="flex flex-row gap-3 md:flex-col">
+          {CATEGORIES.map((category) => {
+            const isActive = active === category;
+            return (
+              <button
+                key={category}
+                onClick={() => setActive(category)}
+                className={`flex flex-1 flex-col justify-between gap-6 p-4 text-left text-sm font-semibold md:min-h-[140px] md:flex-none md:p-5 md:text-lg ${
+                  isActive
+                    ? "bg-[#1a1b1c] text-white"
+                    : "border-t border-[#1a1b1c] bg-gray-100 hover:bg-gray-200"
+                }`}
+              >
+                <span>{sidebarLabel(category, current(category))}</span>
+                <span>{CATEGORY_LABEL[category]}</span>
+              </button>
+            );
+          })}
         </aside>
 
-        {/* ranked list */}
-        <section className="border border-gray-300 p-6">
-          <p className="text-xs uppercase text-gray-500">{active}</p>
-          <p className="mt-1 text-3xl font-light tracking-tighter md:text-5xl">
-            {titleCase(selected)}{" "}
-            <span className="text-gray-500">{toPercent(data[active][selected])}</span>
-          </p>
+        {/* middle: big value and progress ring */}
+        <section className="relative min-h-[340px] border-t border-[#1a1b1c] bg-gray-100 p-6 md:min-h-[560px]">
+          <h2 className="text-4xl font-light tracking-tighter md:text-6xl">
+            {rowLabel(active, selected)}
+          </h2>
 
-          <ul className="mt-6 divide-y divide-gray-200">
-            {rows.map(([label, score]) => (
-              <li key={label}>
-                <button
-                  onClick={() => setPicked((prev) => ({ ...prev, [active]: label }))}
-                  className={`flex w-full items-center justify-between px-4 py-3 text-sm uppercase transition ${
-                    label === selected
-                      ? "bg-[#1a1b1c] text-white"
-                      : "hover:bg-gray-100"
-                  }`}
-                >
-                  <span>{titleCase(label)}</span>
-                  <span>{toPercent(score)}</span>
-                </button>
-              </li>
-            ))}
+          <div className="absolute bottom-6 right-6 h-[220px] w-[220px] md:h-[360px] md:w-[360px] lg:h-[420px] lg:w-[420px]">
+            <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90">
+              <circle cx="50" cy="50" r={RADIUS} fill="none" stroke="#d4d4d4" strokeWidth="1.2" />
+              <circle
+                cx="50"
+                cy="50"
+                r={RADIUS}
+                fill="none"
+                stroke="#1a1b1c"
+                strokeWidth="1.2"
+                strokeDasharray={`${score * CIRCUMFERENCE} ${CIRCUMFERENCE}`}
+                className="transition-all duration-500"
+              />
+            </svg>
+            <div className="absolute inset-0 flex items-center justify-center text-5xl font-light tracking-tighter md:text-7xl">
+              {percent}%
+            </div>
+          </div>
+        </section>
+
+        {/* right: ranked list */}
+        <section className="border-t border-[#1a1b1c] bg-gray-100">
+          <div className="flex items-center justify-between px-4 py-5 text-sm uppercase md:text-base">
+            <span>{CATEGORY_LABEL[active]}</span>
+            <span>A.I. Confidence</span>
+          </div>
+          <ul>
+            {rows.map(([label, value]) => {
+              const isSelected = label === selected;
+              return (
+                <li key={label}>
+                  <button
+                    onClick={() => setPicked((prev) => ({ ...prev, [active]: label }))}
+                    className={`flex w-full items-center gap-4 px-4 py-5 text-left text-base md:text-lg ${
+                      isSelected ? "bg-[#1a1b1c] text-white" : "hover:bg-gray-200"
+                    }`}
+                  >
+                    <span
+                      className={`h-2.5 w-2.5 rotate-45 border ${
+                        isSelected ? "border-white bg-white" : "border-[#1a1b1c]"
+                      }`}
+                    />
+                    <span className="flex-1">{rowLabel(active, label)}</span>
+                    <span>{toWholePercent(value)}%</span>
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         </section>
       </div>
 
-      <div className="px-6 pb-10 md:px-12">
+      <div className="flex items-center justify-between gap-4 px-6 pb-10 md:px-14">
         <DiamondButton href="/select" label="BACK" direction="left" />
+        <p className="hidden text-center text-sm text-gray-400 sm:block">
+          If A.I. estimate is wrong, select the correct one.
+        </p>
+        <DiamondButton href="/" label="HOME" direction="right" />
       </div>
     </main>
   );

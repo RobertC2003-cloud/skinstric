@@ -4,15 +4,30 @@ export type AnalysisData = Record<Category, Scores>;
 
 export const CATEGORIES: Category[] = ["race", "age", "gender"];
 
+// the example site calls gender "SEX"
+export const CATEGORY_LABEL: Record<Category, string> = {
+  race: "RACE",
+  age: "AGE",
+  gender: "SEX",
+};
+
 // highest score first
 export const sortScores = (scores: Scores): [string, number][] =>
   Object.entries(scores).sort((a, b) => b[1] - a[1]);
 
-// 0.9548613577 -> "95.49%"
-export const toPercent = (value: number) => `${(value * 100).toFixed(2)}%`;
+// 0.5948 -> 59
+export const toWholePercent = (value: number) => Math.round(value * 100);
 
-export const titleCase = (text: string) =>
-  text.replace(/\b\w/g, (char) => char.toUpperCase());
+const sentenceCase = (text: string) =>
+  text.charAt(0).toUpperCase() + text.slice(1).toLowerCase();
+
+// "middle eastern" -> "Middle eastern", "60-69" stays as is
+export const rowLabel = (category: Category, value: string) =>
+  category === "age" ? value : sentenceCase(value);
+
+// sidebar shows sex in capitals ("FEMALE")
+export const sidebarLabel = (category: Category, value: string) =>
+  category === "gender" ? value.toUpperCase() : rowLabel(category, value);
 
 export const loadAnalysis = (): AnalysisData | null => {
   try {
