@@ -15,6 +15,7 @@ const Result = () => {
   const [preview, setPreview] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [askCamera, setAskCamera] = useState(false);
 
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -64,7 +65,7 @@ const Result = () => {
         <div className="relative mx-auto flex h-[320px] w-[320px] items-center justify-center md:h-[400px] md:w-[400px]">
           <RotatingSquares />
           <button
-            onClick={() => router.push("/camera")}
+            onClick={() => setAskCamera(true)}
             aria-label="Scan your face with the camera"
             className="relative z-10 flex h-36 w-36 items-center justify-center rounded-full border border-gray-400 bg-white text-[#1a1b1c] transition hover:scale-105 md:h-44 md:w-44"
           >
@@ -75,6 +76,27 @@ const Result = () => {
             <br />
             TO SCAN YOUR FACE
           </div>
+
+          {askCamera && (
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Camera permission"
+              className="fixed inset-x-4 bottom-10 z-30 bg-[#1a1b1c] text-white md:absolute md:inset-x-auto md:bottom-auto md:left-[95%] md:top-[38%] md:w-[520px]"
+            >
+              <p className="px-6 pb-12 pt-6 text-lg font-semibold uppercase md:text-xl">
+                Allow A.I. to access your camera
+              </p>
+              <div className="flex justify-end gap-8 border-t border-gray-600 px-6 py-3 text-sm uppercase">
+                <button onClick={() => setAskCamera(false)} className="text-gray-400">
+                  Deny
+                </button>
+                <button onClick={() => router.push("/camera")} className="font-semibold">
+                  Allow
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* gallery option */}
